@@ -43,11 +43,11 @@ dock.addEventListener('keydown',e=>{
  e.preventDefault();links[i].focus();
 });
 addEventListener('pageshow',()=>{leaving=false;ignoreClick=0;reset()});
-const out=document.getElementById('search-results'),info=document.getElementById('search-info'),input=document.querySelector('.local-search input');if(!out||!input)return;
+const out=document.getElementById('search-results'),info=document.getElementById('search-info'),input=document.querySelector('.local-search input[type=search]');if(!out||!input)return;
 const q=new URLSearchParams(location.search).get('s')?.trim()||'';input.value=q;if(!q){info.textContent='输入关键词，搜索已发布的文章。';return}
 const tokens=q.toLowerCase().split(/\s+/u);
 fetch('/assets/search-index.json?v=4').then(r=>{if(!r.ok)throw Error('search');return r.json()}).then(posts=>{
  const found=posts.filter(x=>tokens.every(w=>(x.title+' '+x.body).toLowerCase().includes(w)));info.textContent=found.length?'找到 '+found.length+' 篇文章。':'没有找到文章，试试别的关键词。';
- for(const x of found){const li=document.createElement('li'),a=document.createElement('a'),h=document.createElement('strong'),d=document.createElement('time'),p=document.createElement('p');a.href=x.url;h.textContent=x.title;d.dateTime=x.date;d.textContent=x.date;p.textContent=x.summary;a.append(h,d);if(x.summary)a.append(p);li.append(a);out.append(li)}
+ for(const x of found){const li=document.createElement('li'),a=document.createElement('a'),h=document.createElement('strong'),d=document.createElement('time'),p=document.createElement('p');const target=new URL(x.url,location.origin);target.searchParams.set('v','dock3');a.href=target.href;h.textContent=x.title;d.dateTime=x.date;d.textContent=x.date;p.textContent=x.summary;a.append(h,d);if(x.summary)a.append(p);li.append(a);out.append(li)}
 }).catch(()=>{info.textContent='搜索暂不可用，可以回首页浏览文章。'});
 })();
