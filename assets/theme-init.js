@@ -1,0 +1,1 @@
+(()=>{const r=document.documentElement,q=matchMedia('(prefers-color-scheme:dark)');let mode;try{mode=localStorage.getItem('tian-theme-v2')||localStorage.getItem('tian-local-theme')||localStorage.getItem('theme')}catch{}r.dataset.theme=mode==='dark'||mode==='light'?mode:q.matches?'dark':'light';if(mode==='dark'||mode==='light')r.dataset.themeExplicit='1'})();
