@@ -198,3 +198,16 @@ img{display:block;max-width:100%;height:auto}
 .studio-text .studio-entry-image{margin:18px 0;max-height:68svh;object-fit:contain;border-radius:13px}
 #studio-articles .post-list{margin-bottom:12px}
 #studio-article-status{color:var(--quiet);font-size:.91rem}
+
+/* One title; the original motto lives on the photograph. */
+.topbar-inner{justify-content:flex-end}
+.masthead{padding-top:clamp(36px,6.7vw,92px);padding-bottom:clamp(24px,4vw,50px)}
+.landscape{position:relative;isolation:isolate}
+.landscape::after{content:"";position:absolute;inset:auto 0 0;height:56%;background:linear-gradient(0deg,rgba(0,0,0,.76),rgba(0,0,0,.26) 60%,transparent);z-index:1;pointer-events:none}
+.landscape figcaption{position:absolute;z-index:2;left:clamp(15px,4vw,56px);right:clamp(15px,4vw,56px);bottom:clamp(16px,3.6vw,52px);margin:0;color:#fff;text-align:left;font-size:clamp(.94rem,2.5vw,1.82rem);font-weight:600;line-height:1.4;letter-spacing:.055em;text-shadow:0 2px 10px rgba(0,0,0,.6);text-wrap:balance}
+.entry-rich{white-space:normal;line-height:1.75;overflow-wrap:anywhere}
+.entry-rich p,.entry-rich div{margin:.68em 0}
+.entry-rich h2,.entry-rich h3{line-height:1.4;margin:1em 0 .45em}
+.entry-rich img{display:block;max-width:100%;height:auto;max-height:72svh;object-fit:contain;border-radius:12px;margin:14px 0}
+.entry-rich blockquote{border-inline-start:2px solid var(--line);margin:.9em 0;padding-inline-start:14px}
+@media(max-width:420px){.landscape figcaption{font-size:.93rem;letter-spacing:.035em}}

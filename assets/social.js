@@ -109,6 +109,27 @@ const scope=document.querySelector('meta[name="community-thread"]')?.content;
 const stamp=(time,millis)=>{const dt=new Date(millis);time.dateTime=dt.toISOString();time.textContent=new Intl.DateTimeFormat('zh-CN',{dateStyle:'medium',timeZone:'Asia/Shanghai'}).format(dt);};
 const validPhoto=u=>typeof u==='string'&&u.length<=120023&&/^data:image\/jpeg;base64,\/[A-Za-z0-9+/]+=*$/u.test(u);
 function notifyStudio(){window.BlogStudio?.refresh();}
+const richElements=new Set(['P','DIV','BR','H2','H3','STRONG','B','EM','I','U','S','UL','OL','LI','BLOCKQUOTE','SPAN','IMG','SUB','SUP','STRIKE']);
+const richStyles=['font-family','font-size','font-weight','font-style','text-decoration','text-align','text-indent','line-height'];
+function richView(rich){
+ const tmpl=document.createElement('template');tmpl.innerHTML=rich;
+ const out=document.createDocumentFragment();
+ function add(target,item){
+  if(item.nodeType===Node.TEXT_NODE){target.append(document.createTextNode(item.data));return}
+  if(item.nodeType!==Node.ELEMENT_NODE||!richElements.has(item.tagName))return;
+  const node=document.createElement(item.tagName);
+  if(item.tagName==='IMG'){
+   const src=item.getAttribute('src');if(!validPhoto(src))return;
+   node.src=src;node.alt=item.getAttribute('alt')||'配图';node.loading='lazy';node.decoding='async';
+  }else{
+   for(const k of richStyles){const v=item.style.getPropertyValue(k);if(v&&!/[()<>]/.test(v))node.style.setProperty(k,v);}
+   for(const c of item.childNodes)add(node,c);
+  }
+  target.append(node);
+ }
+ for(const item of tmpl.content.childNodes)add(out,item);
+ return out;
+}
 function paintEntry(root,entry,replace){
  const heading=root.querySelector('h1,h2'),body=root.querySelector('.studio-entry-body');
  if(heading)heading.textContent=entry.title;
@@ -118,7 +139,8 @@ function paintEntry(root,entry,replace){
    const originalMedia=entry.id.startsWith('legacy:')&&entry.image===null?[...body.querySelectorAll('img,video,iframe')]:[];
    body.replaceChildren(document.createTextNode(entry.body),...originalMedia);
   }
-  body.classList.add('studio-text');
+  body.classList.toggle('studio-text',!entry.rich);
+  if(typeof entry.rich==='string'&&entry.rich){body.replaceChildren(richView(entry.rich));body.classList.add('entry-rich');}
   if(validPhoto(entry.image)){const pic=el('img',null,'studio-entry-image');pic.src=entry.image;pic.alt='配图';pic.loading='lazy';body.append(pic);}
  }
  if(entry.created&&root.querySelector('time')&&!entry.id.startsWith('legacy:'))stamp(root.querySelector('time'),entry.created);
@@ -135,7 +157,7 @@ if(staticArticle&&scope){
   if(!entry)return;
   document.title=entry.title+' · 田师傅的小世界';paintEntry(staticArticle,entry,true);
   const body=staticArticle.querySelector('.studio-entry-body');
-  if(typeof entry.originalHtml==='string'){
+  if(!entry.rich&&typeof entry.originalHtml==='string'){
    // This legacy-only field was cleaned from the original blog, independent of user input.
    const t=document.createElement('template');t.innerHTML=entry.originalHtml;body.replaceChildren(t.content);body.classList.remove('studio-text');
   }
@@ -179,7 +201,7 @@ if(newArticles){
     for(const p of d.entries){
      if(!/^[a-f0-9]{32}$/.test(p.id))continue;
      const item=el('li'),link=el('a'),time=el('time');
-     link.href='/read/?v=manage1&id='+p.id;stamp(time,p.created);
+     link.href='/read/?v=design1&id='+p.id;stamp(time,p.created);
      link.append(el('strong',p.title),time);item.append(link);list.append(item);
     }
     if(!list.isConnected)newArticles.append(list);
@@ -217,6 +239,7 @@ function render(entry){
   body.append(pic);start=pattern.lastIndex;
  }
  body.append(document.createTextNode(entry.body.slice(start)));
+ if(isNative&&typeof entry.rich==='string'&&entry.rich){body.replaceChildren(richView(entry.rich));body.classList.add('entry-rich');}
  if(isNative&&validPhoto(entry.image)){const pic=create('img',null,'studio-entry-image');pic.src=entry.image;pic.alt='日记配图';pic.loading='lazy';body.append(pic);}
  header.append(time,title);card.append(header,body);
  card.append(interaction('diary:'+key,card));
