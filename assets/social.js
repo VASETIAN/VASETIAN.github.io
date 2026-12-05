@@ -35,7 +35,8 @@ const observer='IntersectionObserver'in window?new IntersectionObserver(entries=
  }
 },{threshold:0.12,rootMargin:'0px 0px -65px 0px'}):null;
 function interaction(thread,visibleElement){
- const root=el('section',null,'post-interaction');
+ const photo=thread.startsWith('photo:');
+ const root=el('section',null,photo?'post-interaction photo-interaction':'post-interaction');
  root.setAttribute('aria-label','浏览、点赞和留言');
  const actions=el('div',null,'interaction-actions'),views=el('span','浏览量加载中','views-count'),like=el('button','赞','simple-like'),toggle=el('button','留言','comment-toggle');
  like.type=toggle.type='button';like.setAttribute('aria-pressed','false');toggle.setAttribute('aria-expanded','false');
@@ -48,7 +49,7 @@ function interaction(thread,visibleElement){
  compose.append(input,honey,controls,inline);window.BlogGuestProfile?.mount(compose);
  const list=el('div',null,'comment-list'),more=el('button','更早的留言','social-retry');more.hidden=true;more.type='button';
  panel.append(compose,list,more);
- actions.append(views,like,toggle);root.append(actions,status,panel);
+ if(photo){actions.append(toggle);}else{actions.append(views,like,toggle);}root.append(actions,status,panel);
  let liked=false,liking=false,loaded=false,cursor=null,loading=false,sending=false,id;
  function paint(counts){
   if(!counts){if(views.textContent==='浏览量加载中')views.textContent='浏览量暂不可用';return;}
@@ -100,11 +101,13 @@ function interaction(thread,visibleElement){
   finally{sending=false;send.disabled=input.disabled=false}
  };
  const mark=()=>{if(shown.has(thread))return;shown.add(thread);queue(thread,paint,true)};
+ if(photo)return root;
  queue(thread,paint,false);
  if(observer){const target=visibleElement||root;target.addEventListener('count-visit',mark,{once:true});observer.observe(target);}
  else if(document.visibilityState==='visible'){mark();}
  return root;
 }
+window.BlogPhotoComments=id=>/^(?:legacy-album|[a-f0-9]{32})$/.test(id||'')?interaction('photo:'+id):null;
 const scope=document.querySelector('meta[name="community-thread"]')?.content;
 const stamp=(time,millis)=>{const dt=new Date(millis);time.dateTime=dt.toISOString();time.textContent=new Intl.DateTimeFormat('zh-CN',{dateStyle:'medium',timeZone:'Asia/Shanghai'}).format(dt);};
 const validPhoto=u=>typeof u==='string'&&u.length<=120023&&/^data:image\/jpeg;base64,\/[A-Za-z0-9+/]+=*$/u.test(u);
@@ -201,7 +204,7 @@ if(newArticles){
     for(const p of d.entries){
      if(!/^[a-f0-9]{32}$/.test(p.id))continue;
      const item=el('li'),link=el('a'),time=el('time');
-     link.href='/read/?v=design2&id='+p.id;stamp(time,p.created);
+     link.href='/read/?v=album1&id='+p.id;stamp(time,p.created);
      link.append(el('strong',p.title),time);item.append(link);list.append(item);
     }
     if(!list.isConnected)newArticles.append(list);

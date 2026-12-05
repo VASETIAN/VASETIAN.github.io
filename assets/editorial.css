@@ -217,3 +217,13 @@ img{display:block;max-width:100%;height:auto}
 .landscape::after{height:63%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.18) 25%,rgba(0,0,0,.44) 65%,rgba(0,0,0,.5))}
 .landscape figcaption{bottom:21%;text-align:center;font-size:clamp(.94rem,2.5vw,1.7rem);letter-spacing:.12em}
 @media(max-width:420px){.landscape figcaption{bottom:18%;font-size:.91rem;letter-spacing:.06em}}
+
+/* The opening image and reading column now share one visual edge. */
+.topbar-inner{justify-content:space-between}
+.page-home #content{max-width:948px}
+.page-home .landscape{aspect-ratio:3.4;margin-top:clamp(19px,3.4vw,46px)}
+.page-home .writing{width:100%;margin-top:clamp(38px,5.2vw,68px)}
+.page-home .landscape::after{height:100%;background:linear-gradient(154deg,transparent 50%,rgba(13,13,13,.12) 72%,rgba(13,13,13,.62) 100%)}
+.page-home .landscape figcaption{left:12%;right:clamp(14px,2.8vw,36px);bottom:clamp(12px,2.4vw,33px);font-size:clamp(.82rem,1.65vw,1.24rem);text-align:right;letter-spacing:.075em;font-weight:570}
+@media(max-width:700px){.page-home .landscape{aspect-ratio:2.18}.page-home .writing{margin-top:33px}.page-home .landscape figcaption{letter-spacing:.045em}}
+.photo-interaction .interaction-actions{justify-content:flex-start}
