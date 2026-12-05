@@ -44,8 +44,8 @@ function interaction(thread,visibleElement){
  const compose=el('form',null,'comment-form'),input=el('textarea'),honey=el('input'),send=el('button','发送','send-comment'),inline=el('p',null,'comment-status');
  input.placeholder='写下你的留言';input.setAttribute('aria-label','留言内容');input.maxLength=500;input.required=true;input.rows=3;
  honey.type='text';honey.name='website';honey.hidden=true;honey.tabIndex=-1;honey.autocomplete='off';send.type='submit';inline.setAttribute('role','status');
- const controls=el('div',null,'comment-controls');controls.append(el('span','将显示为「匿名网友」'),send);
- compose.append(input,honey,controls,inline);
+ const controls=el('div',null,'comment-controls');controls.append(el('span','不设置昵称时显示「匿名网友」'),send);
+ compose.append(input,honey,controls,inline);window.BlogGuestProfile?.mount(compose);
  const list=el('div',null,'comment-list'),more=el('button','更早的留言','social-retry');more.hidden=true;more.type='button';
  panel.append(compose,list,more);
  actions.append(views,like,toggle);root.append(actions,status,panel);
@@ -63,9 +63,9 @@ function interaction(thread,visibleElement){
   try{paint(await request('/api/like',{thread,liked:!liked}));}
   catch(e){status.textContent=e.message||'点赞未保存，请稍后重试。'}finally{liking=false;like.disabled=false}
  };
- function message(who,body){
-  const block=el('div',null,who==='博主'?'owner-comment':'guest-comment');
-  block.append(el('strong',who),el('p',body));return block;
+ function message(who,body,avatar,isOwner=false){
+  const block=el('div',null,isOwner?'owner-comment':'guest-comment');
+  block.append(window.BlogGuestProfile?.identity(who,avatar)||el('strong',who),el('p',body));return block;
  }
  async function load(after=false){
   if(loading)return;
@@ -75,8 +75,8 @@ function interaction(thread,visibleElement){
    const d=await request('/api/read?thread='+encodeURIComponent(thread)+(after&&cursor?'&before='+cursor:''));
    if(!after)list.replaceChildren();
    for(const c of d.comments){
-    const item=el('article',null,'visitor-comment');item.append(message('匿名网友',c.body));
-    for(const r of c.replies)item.append(message('博主',r.body));list.append(item);
+    const item=el('article',null,'visitor-comment');item.append(message(c.name||'匿名网友',c.body,c.avatar));
+    for(const r of c.replies)item.append(message('博主',r.body,null,true));list.append(item);
    }
    if(!after&&!d.comments.length)list.append(el('p','还没有留言。','comment-placeholder'));
    cursor=d.next;more.hidden=!cursor;more.textContent='更早的留言';
@@ -94,7 +94,7 @@ function interaction(thread,visibleElement){
   ev.preventDefault();if(sending)return;const body=input.value.trim();if(!body)return;
   sending=true;send.disabled=input.disabled=true;inline.textContent='';id||=unique();
   try{
-   await request('/api/comment',{thread,body,id,website:honey.value});
+   await request('/api/comment',{thread,body,id,website:honey.value,...(window.BlogGuestProfile?.read()||{})});
    input.value='';id=undefined;inline.textContent='已发送。';await load();
   }catch(e){inline.textContent=e.message||'未能发送，请稍后重试。'}
   finally{sending=false;send.disabled=input.disabled=false}
@@ -105,29 +105,87 @@ function interaction(thread,visibleElement){
  else if(document.visibilityState==='visible'){mark();}
  return root;
 }
-const article=document.querySelector('.reader article');
 const scope=document.querySelector('meta[name="community-thread"]')?.content;
-if(article&&scope){
- const box=interaction(scope);article.after(box);
- // The article itself counts as a visit; a visitor need not scroll to its footer.
+const stamp=(time,millis)=>{const dt=new Date(millis);time.dateTime=dt.toISOString();time.textContent=new Intl.DateTimeFormat('zh-CN',{dateStyle:'medium',timeZone:'Asia/Shanghai'}).format(dt);};
+const validPhoto=u=>typeof u==='string'&&u.length<=120023&&/^data:image\/jpeg;base64,\/[A-Za-z0-9+/]+=*$/u.test(u);
+function notifyStudio(){window.BlogStudio?.refresh();}
+function paintEntry(root,entry,replace){
+ const heading=root.querySelector('h1,h2'),body=root.querySelector('.studio-entry-body');
+ if(heading)heading.textContent=entry.title;
+ root.dataset.studioTitle=entry.title;
+ if(body){
+  if(replace){
+   const originalMedia=entry.id.startsWith('legacy:')&&entry.image===null?[...body.querySelectorAll('img,video,iframe')]:[];
+   body.replaceChildren(document.createTextNode(entry.body),...originalMedia);
+  }
+  body.classList.add('studio-text');
+  if(validPhoto(entry.image)){const pic=el('img',null,'studio-entry-image');pic.src=entry.image;pic.alt='配图';pic.loading='lazy';body.append(pic);}
+ }
+ if(entry.created&&root.querySelector('time')&&!entry.id.startsWith('legacy:'))stamp(root.querySelector('time'),entry.created);
+}
+function articleInteraction(article,thread){
+ const box=interaction(thread);article.after(box);
  if(document.visibilityState==='visible')box.dispatchEvent(new Event('count-visit'));
  else document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')box.dispatchEvent(new Event('count-visit'));});
+}
+const staticArticle=document.querySelector('.reader article[data-studio-edit^="legacy:"]');
+if(staticArticle&&scope){
+ staticArticle.dataset.studioTitle=staticArticle.querySelector('h1')?.textContent||'';
+ articleInteraction(staticArticle,scope);
+ request('/api/content?id='+encodeURIComponent(staticArticle.dataset.studioEdit)).then(({entry})=>{
+  if(!entry)return;document.title=entry.title+' · 田师傅的小世界';paintEntry(staticArticle,entry,true);notifyStudio();
+ }).catch(()=>{});
+}
+const remoteArticle=document.querySelector('#studio-article');
+if(remoteArticle){
+ const id=new URLSearchParams(location.search).get('id'),status=document.querySelector('#studio-article-status');
+ if(!/^[a-f0-9]{32}$/.test(id||''))status.textContent='没有找到这篇文章。';
+ else request('/api/content?id='+encodeURIComponent(id)).then(({entry})=>{
+  if(entry?.type!=='article'){status.textContent='没有找到这篇文章。';return;}
+  remoteArticle.dataset.studioEdit=entry.id;paintEntry(remoteArticle,entry,true);remoteArticle.hidden=false;status.hidden=true;
+  document.title=entry.title+' · 田师傅的小世界';articleInteraction(remoteArticle,'post:studio-'+entry.id);notifyStudio();
+ }).catch(()=>{status.textContent='文章暂时无法读取，请稍后重试。'});
+}
+const newArticles=document.querySelector('#studio-articles'),articleMore=document.querySelector('#more-studio-articles');
+if(newArticles){
+ let listPage=0,fetching=false;
+ async function loadArticleList(){
+  if(fetching)return;fetching=true;
+  try{
+   const d=await request('/api/content?type=article&page='+listPage);
+   if(d.entries.length){
+    const list=newArticles.querySelector('ul')||el('ul',null,'post-list');
+    for(const p of d.entries){
+     if(!/^[a-f0-9]{32}$/.test(p.id))continue;
+     const item=el('li'),link=el('a'),time=el('time');
+     link.href='/read/?v=studio1&id='+p.id;stamp(time,p.created);
+     link.append(el('strong',p.title),time);item.append(link);list.append(item);
+    }
+    if(!list.isConnected)newArticles.append(list);
+   }
+   articleMore.hidden=!d.more;listPage++;
+  }catch{if(listPage){articleMore.hidden=false;articleMore.textContent='重试读取文章';}}
+  finally{fetching=false;}
+ }
+ articleMore?.addEventListener('click',loadArticleList);loadArticleList();
 }
 const feed=document.querySelector('#diary-feed');
 if(!feed)return;
 const status=document.querySelector('#diary-status'),more=document.querySelector('#diary-more');
 const create=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e;};
 const seen=new Set();
-let page=1,working=false;
+let oldPage=1,newPage=0,oldHas=true,newHas=true,working=false;
 const format=new Intl.DateTimeFormat('zh-CN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Shanghai'});
 function render(entry){
  const card=create('article',null,'diary-entry');
- card.id='diary-'+entry.number;
+ const isNative=Boolean(entry.id);
+ const key=isNative?'studio-'+entry.id:String(entry.number);card.id='diary-'+key;
  const header=create('header');
  const title=create('h2',entry.title);
- const date=new Date(entry.created_at);
+ const date=new Date(isNative?entry.created:entry.created_at);card.dataset.sort=String(date.valueOf());
  const time=create('time',format.format(date)); time.dateTime=date.toISOString();
- const body=create('div',null,'diary-body');
+ const body=create('div',null,'diary-body studio-entry-body');
+ if(isNative){card.dataset.studioEdit=entry.id;card.dataset.studioType='diary';card.dataset.studioTitle=entry.title;}
  // Only render owner-uploaded GitHub attachments; leave all other Markdown as text.
  const pattern=/!\[([^\]\n]*)\]\((https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f-]+)\)/gi;
  let start=0,n;
@@ -138,27 +196,35 @@ function render(entry){
   body.append(pic);start=pattern.lastIndex;
  }
  body.append(document.createTextNode(entry.body.slice(start)));
+ if(isNative&&validPhoto(entry.image)){const pic=create('img',null,'studio-entry-image');pic.src=entry.image;pic.alt='日记配图';pic.loading='lazy';body.append(pic);}
  header.append(time,title);card.append(header,body);
- card.append(interaction('diary:'+entry.number,card));
- feed.append(card);
+ card.append(interaction('diary:'+key,card));
+ feed.append(card);notifyStudio();
 }
 function valid(x){
  return x?.user?.login?.toLowerCase()==='vasetian'&&!x.pull_request&&x.state==='open'
    &&x.labels?.some(l=>l.name==='diary')&&Number.isInteger(x.number)&&x.number>0
    &&typeof x.title==='string'&&typeof x.body==='string'&&Number.isFinite(Date.parse(x.created_at));
 }
+async function loadOld(){
+ const r=await fetch('https://api.github.com/repos/'+repository+'/issues?state=open&creator=VASETIAN&labels=diary&sort=created&direction=desc&per_page=20&page='+oldPage,{headers:{Accept:'application/vnd.github+json'}, signal:AbortSignal.timeout(10000)});
+ if(!r.ok)throw Error('feed');const entries=await r.json();if(!Array.isArray(entries))throw Error('feed');
+ for(const x of entries.filter(valid)){const k='old:'+x.number;if(!seen.has(k)){seen.add(k);render(x)}}
+ oldPage++;oldHas=entries.length>=20;
+}
+async function loadNative(){
+ const d=await request('/api/content?type=diary&page='+newPage);
+ for(const x of d.entries){const k='new:'+x.id;if(/^[a-f0-9]{32}$/.test(x.id)&&!seen.has(k)){seen.add(k);render(x)}}
+ newPage++;newHas=d.more;
+}
 async function load(){
  if(working)return;working=true;more.hidden=true;status.textContent='正在加载日记…';
- try{
-  const r=await fetch('https://api.github.com/repos/'+repository+'/issues?state=open&creator=VASETIAN&labels=diary&sort=created&direction=desc&per_page=20&page='+page,{headers:{Accept:'application/vnd.github+json'}, signal:AbortSignal.timeout(10000)});
-  if(!r.ok)throw Error('feed');
-  const entries=await r.json();if(!Array.isArray(entries))throw Error('feed');
-  for(const x of entries.filter(valid))if(!seen.has(x.number)){seen.add(x.number);render(x);}
-  status.textContent=seen.size?'':'还没有发布日记。';
-  more.hidden=entries.length<20;more.textContent='更多日记';page++;
- }catch{
-  status.textContent='暂时读取不到日记。';more.hidden=false;more.textContent='重试';
- }finally{working=false;}
+ const results=await Promise.allSettled([...(oldHas?[loadOld()]:[]),...(newHas?[loadNative()]:[])]);
+ const failed=results.some(x=>x.status==='rejected');
+ const ordered=[...feed.children].sort((a,b)=>Number(b.dataset.sort)-Number(a.dataset.sort));
+ ordered.forEach((child,i)=>{if(feed.children[i]!==child)feed.insertBefore(child,feed.children[i]||null);});
+ status.textContent=seen.size?(failed?'部分日记暂时读不到。':''):(failed?'暂时无法读取日记。':'还没有发布日记。');
+ more.hidden=!(failed||oldHas||newHas);more.textContent=failed?'重试':'更多日记';working=false;
 }
 more.addEventListener('click',load);
 load();
