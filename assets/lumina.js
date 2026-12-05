@@ -3,7 +3,7 @@ const root=document.documentElement, theme=document.getElementById('site-theme')
 function syncTheme(){
  const dark=root.dataset.theme==='dark',txt=dark?'切换到浅色模式':'切换到深色模式';
  theme.setAttribute('aria-label',txt);theme.title=txt;theme.setAttribute('aria-pressed',dark?'true':'false');
- document.querySelector('meta[name="theme-color"]').content=dark?'#101010':'#f5f5f7';
+ document.querySelector('meta[name="theme-color"]').content=dark?'#121212':'#fbfaf8';
 }
 function remember(value){try{localStorage.setItem('tian-theme-v2',value)}catch{}}
 syncTheme();
@@ -34,7 +34,7 @@ dock.addEventListener('pointerup',e=>{
  if(dock.hasPointerCapture(e.pointerId))dock.releasePointerCapture(e.pointerId);
  if(i!==original){leaving=true;let delay=matchMedia('(prefers-reduced-motion: reduce)').matches?0:135;setTimeout(()=>location.assign(links[i].href),delay);}
 });
-dock.addEventListener('pointercancel',reset);dock.addEventListener('lostpointercapture',()=>{if(gesture)reset()});
+dock.addEventListener('pointercancel',reset);dock.addEventListener('lostpointercapture',e=>{if(e.target===dock&&gesture?.id===e.pointerId)reset()});
 dock.addEventListener('pointerleave',()=>{if(gesture&&!gesture.moved)reset()});
 dock.addEventListener('click',e=>{if(e.detail!==0&&(leaving||performance.now()<ignoreClick)){e.preventDefault();e.stopImmediatePropagation();}},true);
 dock.addEventListener('keydown',e=>{
@@ -46,8 +46,8 @@ addEventListener('pageshow',()=>{leaving=false;ignoreClick=0;reset()});
 const out=document.getElementById('search-results'),info=document.getElementById('search-info'),input=document.querySelector('.local-search input');if(!out||!input)return;
 const q=new URLSearchParams(location.search).get('s')?.trim()||'';input.value=q;if(!q){info.textContent='输入关键词，搜索已发布的文章。';return}
 const tokens=q.toLowerCase().split(/\s+/u);
-fetch('/assets/search-index.json').then(r=>{if(!r.ok)throw Error('search');return r.json()}).then(posts=>{
+fetch('/assets/search-index.json?v=4').then(r=>{if(!r.ok)throw Error('search');return r.json()}).then(posts=>{
  const found=posts.filter(x=>tokens.every(w=>(x.title+' '+x.body).toLowerCase().includes(w)));info.textContent=found.length?'找到 '+found.length+' 篇文章。':'没有找到文章，试试别的关键词。';
- for(const x of found){const li=document.createElement('li'),a=document.createElement('a'),h=document.createElement('strong'),d=document.createElement('time'),p=document.createElement('p');a.href=x.url;h.textContent=x.title;d.dateTime=x.date;d.textContent=x.date;p.textContent=x.summary;a.append(h,d,p);li.append(a);out.append(li)}
-}).catch(()=>{info.textContent='搜索暂不可用，请打开文章归档。'});
+ for(const x of found){const li=document.createElement('li'),a=document.createElement('a'),h=document.createElement('strong'),d=document.createElement('time'),p=document.createElement('p');a.href=x.url;h.textContent=x.title;d.dateTime=x.date;d.textContent=x.date;p.textContent=x.summary;a.append(h,d);if(x.summary)a.append(p);li.append(a);out.append(li)}
+}).catch(()=>{info.textContent='搜索暂不可用，可以回首页浏览文章。'});
 })();
