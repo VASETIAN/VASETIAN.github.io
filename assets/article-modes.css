@@ -1,16 +1,3 @@
-.article-mode-switch {
- display:inline-flex;align-items:center;gap:2px;padding:3px;align-self:center;
- border:1px solid var(--line,#dedbd5);border-radius:12px;background:var(--panel,#f1efeb);
-}
-.article-mode-switch>button {
- min-height:38px;min-width:52px;padding:6px 10px;border:1px solid transparent;border-radius:9px;background:transparent;
- color:var(--quiet,#66635f);font:600 .83rem/1 system-ui,sans-serif;
-}
-.article-mode-switch>button:hover {color:var(--ink,#1b1a18)}
-.article-mode-switch>button[aria-pressed="true"] {
- color:var(--ink,#1b1a18);background:var(--paper,#fbfaf8);border-color:var(--line,#dedbd5);
-}
-@media(pointer:coarse){.article-mode-switch>button{min-height:44px}}
 .article-card-cover[hidden]{display:none!important}
 .writing[data-article-mode="cards"] #studio-articles .post-list,
 .writing[data-article-mode="cards"] > .post-list {
@@ -61,18 +48,25 @@
  .writing[data-article-mode="cards"] .article-collection{grid-template-columns:minmax(0,1fr)}
 }
 
-/* Give the switch room to breathe before the featured card or the first article. */
+/* A small icon-only pair within the article list, away from the section title. */
 .writing .reading-divider{margin-block-end:clamp(20px,3vw,30px)}
+.writing>.feature{margin-block-end:clamp(16px,2.5vw,23px)}
+.article-view-tools{display:flex;justify-content:flex-end;margin-block:0 clamp(9px,1.4vw,15px)}
 .article-mode-switch{
- display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));
- position:relative;isolation:isolate;flex-shrink:0;
+ display:inline-grid;grid-template-columns:repeat(2,44px);gap:0;
+ position:relative;isolation:isolate;
 }
 .article-mode-switch::before{
  content:"";position:absolute;inset-block:3px;inset-inline-start:3px;z-index:-1;
- width:calc((100% - 8px)/2);border:1px solid var(--line);border-radius:9px;
- background:var(--paper);box-shadow:0 1px 2px #0001;
- transition:transform 235ms cubic-bezier(.22,.75,.22,1),background-color 180ms ease,border-color 180ms ease;
+ width:38px;border-radius:9px;background:var(--panel);
+ transition:transform 220ms cubic-bezier(.22,.75,.22,1),background-color 180ms ease;
 }
-.writing[data-article-mode="cards"] .article-mode-switch::before{transform:translateX(calc(100% + 2px))}
-.article-mode-switch>button{position:relative;transition:color 160ms ease}
-.article-mode-switch>button[aria-pressed="true"]{background:transparent;border-color:transparent}
+.writing[data-article-mode="cards"] .article-mode-switch::before{transform:translateX(44px)}
+.article-mode-switch>button{
+ display:grid;place-items:center;width:44px;height:42px;padding:0;border:0;border-radius:10px;
+ background:transparent;color:var(--quiet);transition:color 150ms ease;
+}
+.article-mode-switch>button[aria-pressed="true"],.article-mode-switch>button:hover{color:var(--ink)}
+.article-mode-switch>button:focus-visible{outline-offset:-2px}
+.article-mode-switch svg{display:block;width:17px;height:17px}
+@media(pointer:coarse){.article-mode-switch>button{height:44px}}

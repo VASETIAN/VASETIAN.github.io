@@ -1,18 +1,25 @@
 (()=>{
 'use strict';
-const section=document.querySelector('.writing'),divider=section?.querySelector('.reading-divider');
-if(!section||!divider)return;
+const section=document.querySelector('.writing'),collection=section?.querySelector('.article-collection');
+if(!collection)return;
 const storageKey='tian-blog-article-mode';
 const selector='#studio-articles li,.post-list > li[data-legacy-card]';
 const group=document.createElement('div');group.className='article-mode-switch';group.setAttribute('role','group');group.setAttribute('aria-label','文章显示方式');
 const modes=[['list','列表'],['cards','卡片']];
+const svgNS='http://www.w3.org/2000/svg';
+const glyphs={list:'M5 6h14M5 12h14M5 18h14',cards:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'};
+function viewIcon(mode){
+ const svg=document.createElementNS(svgNS,'svg');const path=document.createElementNS(svgNS,'path');
+ for(const [key,value] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.55',
+  'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'}))svg.setAttribute(key,value);
+ path.setAttribute('d',glyphs[mode]);svg.append(path);return svg;
+}
 const buttons=modes.map(([mode,label])=>{
- const b=document.createElement('button');b.type='button';b.dataset.articleView=mode;b.textContent=label;
+ const b=document.createElement('button');b.type='button';b.dataset.articleView=mode;b.setAttribute('aria-label',label);b.title=label+'视图';b.append(viewIcon(mode));
  b.addEventListener('click',()=>choose(mode));group.append(b);return b;
 });
-divider.append(group);
+const rail=document.createElement('div');rail.className='article-view-tools';rail.append(group);collection.before(rail);
 let current='list',pending=false,changing;
-const collection=section.querySelector('.article-collection');
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const enriched=new WeakMap();
 function coverSource(v){
