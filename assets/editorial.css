@@ -250,3 +250,7 @@ img{display:block;max-width:100%;height:auto}
 @media(prefers-reduced-motion:no-preference){.veil-secret{transition:opacity .17s ease,filter .17s ease}}
 .veil:not(.veil-open){display:inline-block;max-width:100%;vertical-align:baseline}
 .veil:not(.veil-open)>.veil-secret{opacity:0}
+
+/* On the home page, welcome, header buttons, photograph and reading share the same edges. */
+.page-home .topbar-inner{width:min(948px,calc(100% - 2 * clamp(20px,5.3vw,74px)))}
+.page-home .top-actions{margin-inline-end:0}

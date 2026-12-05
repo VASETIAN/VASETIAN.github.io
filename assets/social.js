@@ -206,6 +206,8 @@ if(cards.length){
    const row=rows.get(card.dataset.legacyCard);if(!row)continue;
    const title=card.querySelector('strong,h3');
    if(title&&(card.dataset.legacyCard!=='legacy:why-blog'||row.updated!==row.created))title.textContent=row.title;
+   if(typeof row.summary==='string')card.dataset.summary=row.summary.trim();
+   if(typeof row.cover==='string'&&row.cover)card.dataset.cover=row.cover;
    card.hidden=false;
   }
  }).catch(()=>{const msg=document.querySelector('#legacy-catalog-status');if(msg)msg.textContent='早期文章暂时无法加载，请刷新重试。'});
@@ -232,7 +234,9 @@ if(newArticles){
     for(const p of d.entries){
      if(!/^[a-f0-9]{32}$/.test(p.id))continue;
      const item=el('li'),link=el('a'),time=el('time');
-     link.href='/read/?v=quick1&id='+p.id;stamp(time,p.created);
+     item.dataset.summary=typeof p.summary==='string'?p.summary.trim():'';
+     if(typeof p.cover==='string'&&p.cover)item.dataset.cover=p.cover;
+     link.href='/read/?v=reading1&id='+p.id;stamp(time,p.created);
      link.append(el('strong',p.title),time);item.append(link);list.append(item);
     }
     if(!list.isConnected)newArticles.append(list);

@@ -4,7 +4,7 @@ const icon=document.querySelector('.top-icon[href^="/search/"]');
 if(!icon)return;
 const api='https://tian-blog-community.quirky-seal-7554.chatgpt.site';
 const unlock=api+'/unlock';
-const ver='quick1';
+const ver='reading1';
 const pause=230;
 const dateFmt=new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit'});
 const node=(tag,txt,cls)=>{
