@@ -211,3 +211,9 @@ img{display:block;max-width:100%;height:auto}
 .entry-rich img{display:block;max-width:100%;height:auto;max-height:72svh;object-fit:contain;border-radius:12px;margin:14px 0}
 .entry-rich blockquote{border-inline-start:2px solid var(--line);margin:.9em 0;padding-inline-start:14px}
 @media(max-width:420px){.landscape figcaption{font-size:.93rem;letter-spacing:.035em}}
+.page-home .topbar-inner{justify-content:space-between}
+.home-welcome{margin:0;min-width:0;font-size:clamp(.86rem,2vw,1.05rem);font-weight:690;line-height:1.3;letter-spacing:.005em}
+.page-home .landscape{margin-top:clamp(22px,4.1vw,56px)}
+.landscape::after{height:63%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.18) 25%,rgba(0,0,0,.44) 65%,rgba(0,0,0,.5))}
+.landscape figcaption{bottom:21%;text-align:center;font-size:clamp(.94rem,2.5vw,1.7rem);letter-spacing:.12em}
+@media(max-width:420px){.landscape figcaption{bottom:18%;font-size:.91rem;letter-spacing:.06em}}

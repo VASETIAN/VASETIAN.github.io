@@ -201,7 +201,7 @@ if(newArticles){
     for(const p of d.entries){
      if(!/^[a-f0-9]{32}$/.test(p.id))continue;
      const item=el('li'),link=el('a'),time=el('time');
-     link.href='/read/?v=design1&id='+p.id;stamp(time,p.created);
+     link.href='/read/?v=design2&id='+p.id;stamp(time,p.created);
      link.append(el('strong',p.title),time);item.append(link);list.append(item);
     }
     if(!list.isConnected)newArticles.append(list);
