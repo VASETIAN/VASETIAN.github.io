@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600">
+<path fill="#232222" d="M0 0h400v600H0z"/>
+<path fill="none" stroke="#756954" d="M22 22h356v556H22z"/>
+<g fill="#f1e9d8" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700">
+<text x="200" y="255" font-size="40" letter-spacing="2">RPG MAKER</text>
+<text x="200" y="357" font-size="96" letter-spacing="9">XP</text>
+</g>
+</svg>
