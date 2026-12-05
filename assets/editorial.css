@@ -166,3 +166,31 @@ img{display:block;max-width:100%;height:auto}
  .timeline-head{padding-bottom:11px}
 }
 #diary-more:not([hidden]){display:inline-flex;min-height:44px;align-items:center;text-decoration:underline;text-underline-offset:.25em;font-size:.9rem}
+
+/* Anonymous community: direct posting with no profile fields. */
+.post-interaction{margin-top:15px}
+.reader>.post-interaction{border-top:1px solid var(--line);margin-top:36px;padding-top:11px}
+.interaction-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--quiet)}
+.views-count{margin-right:auto;font-size:.81rem;min-width:90px;white-space:nowrap}
+.simple-like,.comment-toggle,.send-comment{background:transparent;border:1px solid transparent;min-height:44px;border-radius:999px;color:var(--quiet);padding:5px 13px;font-size:.9rem;font-weight:620}
+.simple-like[aria-pressed="true"],.comment-toggle[aria-expanded="true"]{background:var(--panel);color:var(--ink)}
+.simple-like:hover,.comment-toggle:hover{background:var(--panel)}
+.interaction-status,.comment-status{color:var(--quiet);font-size:.85rem;margin:5px 0}
+.interaction-status:empty,.comment-status:empty{display:none}
+.comment-panel{margin:8px 0 16px;padding-top:13px;border-top:1px solid var(--line)}
+.comment-form textarea{width:100%;display:block;resize:vertical;min-height:84px;border:1px solid var(--line);background:var(--paper);border-radius:14px;padding:11px 12px;font:inherit;color:var(--ink)}
+.comment-controls{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:8px;font-size:.81rem;color:var(--quiet)}
+.send-comment{background:var(--ink);color:var(--paper);min-width:65px}
+.send-comment:disabled{opacity:.55}
+.comment-placeholder{color:var(--quiet);font-size:.87rem;margin:15px 0 0}
+.comment-list{margin-top:11px}
+.visitor-comment{border-top:1px solid var(--line);padding:13px 0}
+.visitor-comment strong{font-size:.84rem}
+.visitor-comment p{margin:4px 0;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;font-size:.92rem}
+.owner-comment{margin:10px 0 2px 13px;border-left:2px solid var(--line);padding:0 0 0 11px}
+[hidden]{display:none!important}
+.reading-divider{align-items:center;flex-wrap:wrap;gap:8px 18px}
+.reading-divider h2{margin-bottom:4px}
+.reading-divider p{margin:0;color:var(--quiet);font-size:.88rem}
+.reading-divider>a{font-size:.85rem;text-underline-offset:.24em;text-decoration:underline;padding:12px 0}
+@media(max-width:460px){.reading-divider{align-items:end}.reading-divider>a{padding:4px 0}}
