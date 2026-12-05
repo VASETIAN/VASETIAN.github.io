@@ -8,7 +8,7 @@ let visitor;
 try{visitor=localStorage.getItem('tian-community-visitor');if(!/^[a-f0-9]{32}$/.test(visitor||'')){visitor=unique();localStorage.setItem('tian-community-visitor',visitor)}}catch{visitor||=unique()}
 async function request(path,data){
  const r=await fetch(api+path,{...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,visitor})}:{}),credentials:'omit',signal:AbortSignal.timeout(10500)});
- const d=await r.json();if(!r.ok)throw Error(d.error||'暂时无法连接留言服务，请稍后重试。');return d;
+ const d=await r.json();if(!r.ok){const err=Error(d.error||'暂时无法连接留言服务，请稍后重试。');err.status=r.status;throw err}return d;
 }
 const fmt=new Intl.NumberFormat('zh-CN');
 const shown=new Set(),pending=new Map();
@@ -128,13 +128,34 @@ function articleInteraction(article,thread){
  if(document.visibilityState==='visible')box.dispatchEvent(new Event('count-visit'));
  else document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')box.dispatchEvent(new Event('count-visit'));});
 }
-const staticArticle=document.querySelector('.reader article[data-studio-edit^="legacy:"]');
+const staticArticle=document.querySelector('.reader article[data-legacy-article]');
 if(staticArticle&&scope){
- staticArticle.dataset.studioTitle=staticArticle.querySelector('h1')?.textContent||'';
- articleInteraction(staticArticle,scope);
- request('/api/content?id='+encodeURIComponent(staticArticle.dataset.studioEdit)).then(({entry})=>{
-  if(!entry)return;document.title=entry.title+' · 田师傅的小世界';paintEntry(staticArticle,entry,true);notifyStudio();
- }).catch(()=>{});
+ const status=document.querySelector('#legacy-article-status');
+ request('/api/content?id='+encodeURIComponent(staticArticle.dataset.legacyArticle)).then(({entry})=>{
+  if(!entry)return;
+  document.title=entry.title+' · 田师傅的小世界';paintEntry(staticArticle,entry,true);
+  const body=staticArticle.querySelector('.studio-entry-body');
+  if(typeof entry.originalHtml==='string'){
+   // This legacy-only field was cleaned from the original blog, independent of user input.
+   const t=document.createElement('template');t.innerHTML=entry.originalHtml;body.replaceChildren(t.content);body.classList.remove('studio-text');
+  }
+  stamp(staticArticle.querySelector('time'),entry.created);
+  staticArticle.hidden=false;status.hidden=true;
+  const historyList=document.querySelector('.public-comments');if(historyList)historyList.hidden=false;
+  articleInteraction(staticArticle,scope);
+ }).catch(e=>{status.textContent=e.status===404?'这篇文章已下架或不存在。':'文章暂时无法读取，请稍后重试。'});
+}
+const cards=[...document.querySelectorAll('[data-legacy-card]')];
+if(cards.length){
+ request('/api/catalog').then(({entries})=>{
+  const rows=new Map(entries.map(x=>[x.id,x]));
+  for(const card of cards){
+   const row=rows.get(card.dataset.legacyCard);if(!row)continue;
+   const title=card.querySelector('strong,h3');
+   if(title&&(card.dataset.legacyCard!=='legacy:why-blog'||row.updated!==row.created))title.textContent=row.title;
+   card.hidden=false;
+  }
+ }).catch(()=>{const msg=document.querySelector('#legacy-catalog-status');if(msg)msg.textContent='早期文章暂时无法加载，请刷新重试。'});
 }
 const remoteArticle=document.querySelector('#studio-article');
 if(remoteArticle){
@@ -158,7 +179,7 @@ if(newArticles){
     for(const p of d.entries){
      if(!/^[a-f0-9]{32}$/.test(p.id))continue;
      const item=el('li'),link=el('a'),time=el('time');
-     link.href='/read/?v=studio1&id='+p.id;stamp(time,p.created);
+     link.href='/read/?v=manage1&id='+p.id;stamp(time,p.created);
      link.append(el('strong',p.title),time);item.append(link);list.append(item);
     }
     if(!list.isConnected)newArticles.append(list);

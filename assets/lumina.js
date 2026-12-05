@@ -44,10 +44,24 @@ dock.addEventListener('keydown',e=>{
 });
 addEventListener('pageshow',()=>{leaving=false;ignoreClick=0;reset()});
 const out=document.getElementById('search-results'),info=document.getElementById('search-info'),input=document.querySelector('.local-search input[type=search]');if(!out||!input)return;
-const q=new URLSearchParams(location.search).get('s')?.trim()||'';input.value=q;if(!q){info.textContent='输入关键词，搜索已发布的文章。';return}
-const tokens=q.toLowerCase().split(/\s+/u);
-fetch('/assets/search-index.json?v=4').then(r=>{if(!r.ok)throw Error('search');return r.json()}).then(posts=>{
- const found=posts.filter(x=>tokens.every(w=>(x.title+' '+x.body).toLowerCase().includes(w)));info.textContent=found.length?'找到 '+found.length+' 篇文章。':'没有找到文章，试试别的关键词。';
- for(const x of found){const li=document.createElement('li'),a=document.createElement('a'),h=document.createElement('strong'),d=document.createElement('time'),p=document.createElement('p');const target=new URL(x.url,location.origin);target.searchParams.set('v','studio1');a.href=target.href;h.textContent=x.title;d.dateTime=x.date;d.textContent=x.date;p.textContent=x.summary;a.append(h,d);if(x.summary)a.append(p);li.append(a);out.append(li)}
+const service='https://tian-blog-community.quirky-seal-7554.chatgpt.site';
+const PIN=/^\d{18}$/;
+const search=input.form;
+let unlocking=false;
+search.addEventListener('submit',e=>{
+ const value=input.value.trim();if(!PIN.test(value))return;
+ e.preventDefault();if(unlocking)return;unlocking=true;
+ // A top-level POST starts the session on the service's own domain. Never put the password in a URL.
+ const f=document.createElement('form');f.method='post';f.action=service+'/unlock';f.hidden=true;f.autocomplete='off';
+ const field=document.createElement('input');field.type='hidden';field.name='pin';field.value=value;f.append(field);
+ input.value='';document.body.append(f);
+ HTMLFormElement.prototype.submit.call(f);
+});
+const u=new URL(location.href);let q=u.searchParams.get('s')?.trim()||'';
+if(PIN.test(q)){u.searchParams.delete('s');history.replaceState(null,'',u.href);q=''}
+input.value=q;if(!q){info.textContent='输入关键词，搜索已发布的文章。';return}
+fetch(service+'/api/search?s='+encodeURIComponent(q.slice(0,80)),{credentials:'omit',signal:AbortSignal.timeout(11000)}).then(r=>{if(!r.ok)throw Error('search');return r.json()}).then(({results:found})=>{
+ info.textContent=found.length?'找到 '+found.length+' 篇文章。':'没有找到文章，试试别的关键词。';
+ for(const x of found){const li=document.createElement('li'),a=document.createElement('a'),h=document.createElement('strong'),d=document.createElement('time'),p=document.createElement('p');const target=new URL(x.url,location.origin);if(target.origin!==location.origin)continue;target.searchParams.set('v','manage1');a.href=target.href;h.textContent=x.title;d.dateTime=new Date(x.created).toISOString();d.textContent=new Intl.DateTimeFormat('zh-CN',{dateStyle:'medium',timeZone:'Asia/Shanghai'}).format(new Date(x.created));p.textContent=x.summary;a.append(h,d);if(x.summary)a.append(p);li.append(a);out.append(li)}
 }).catch(()=>{info.textContent='搜索暂不可用，可以回首页浏览文章。'});
 })();
