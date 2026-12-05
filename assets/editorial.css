@@ -280,3 +280,18 @@ img{display:block;max-width:100%;height:auto}
  #site-theme .theme-sun,[data-theme=dark] #site-theme .theme-moon{opacity:0;transform:rotate(-35deg) scale(.76)}
  [data-theme=dark] #site-theme .theme-sun{opacity:1;transform:none}
 }
+
+/* Keep quiet utility labels apart from the writing; reserve room only when there is a status. */
+.article-load-notice{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;color:var(--quiet);font-size:.85rem}
+.article-load-notice p{margin:0;font-size:inherit}
+.article-load-notice p:empty{display:none}
+.article-load-notice:has(p:not(:empty),button:not([hidden])){margin-top:13px}
+.article-load-notice .social-retry{min-height:44px;text-decoration:underline;text-underline-offset:.23em}
+.article-load-notice .social-retry:disabled{opacity:.6}
+#diary-status:empty{display:none}
+.space-heading h1{letter-spacing:-.045em}
+@media(max-width:760px){
+ .space-layout{padding-top:38px}
+ .space-heading{padding-bottom:28px}
+ .space-lead{margin-bottom:0}
+}

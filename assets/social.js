@@ -79,10 +79,10 @@ function interaction(thread,visibleElement){
     const item=el('article',null,'visitor-comment');item.append(message(c.name||'匿名网友',c.body,c.avatar));
     for(const r of c.replies)item.append(message('博主',r.body,null,true));list.append(item);
    }
-   if(!after&&!d.comments.length)list.append(el('p','还没有留言。','comment-placeholder'));
+   if(!after&&!d.comments.length)list.append(el('p','还没有留言','comment-placeholder'));
    cursor=d.next;more.hidden=!cursor;more.textContent='更早的留言';
    loaded=true;
-  }catch{if(!after)list.replaceChildren(el('p','暂时无法加载留言。','comment-placeholder'));more.hidden=false;more.textContent='重试'}
+  }catch{if(!after)list.replaceChildren(el('p','暂时无法加载留言','comment-placeholder'));more.hidden=false;more.textContent='重试'}
   finally{loading=false;more.disabled=false}
  }
  toggle.onclick=()=>{
@@ -96,7 +96,7 @@ function interaction(thread,visibleElement){
   sending=true;send.disabled=input.disabled=true;inline.textContent='';id||=unique();
   try{
    await request('/api/comment',{thread,body,id,website:honey.value,...(window.BlogGuestProfile?.read()||{})});
-   input.value='';id=undefined;inline.textContent='已发送。';await load();
+   input.value='';id=undefined;inline.textContent='留言已发送';await load();
   }catch(e){inline.textContent=e.message||'未能发送，请稍后重试。'}
   finally{sending=false;send.disabled=input.disabled=false}
  };
@@ -200,17 +200,32 @@ if(staticArticle&&scope){
 }
 const cards=[...document.querySelectorAll('[data-legacy-card]')];
 if(cards.length){
- request('/api/catalog').then(({entries})=>{
-  const rows=new Map(entries.map(x=>[x.id,x]));
-  for(const card of cards){
-   const row=rows.get(card.dataset.legacyCard);if(!row)continue;
-   const title=card.querySelector('strong,h3');
-   if(title&&(card.dataset.legacyCard!=='legacy:why-blog'||row.updated!==row.created))title.textContent=row.title;
-   if(typeof row.summary==='string')card.dataset.summary=row.summary.trim();
-   if(typeof row.cover==='string'&&row.cover)card.dataset.cover=row.cover;
-   card.hidden=false;
-  }
- }).catch(()=>{const msg=document.querySelector('#legacy-catalog-status');if(msg)msg.textContent='早期文章暂时无法加载，请刷新重试。'});
+ const msg=document.querySelector('#legacy-catalog-status'),retry=document.querySelector('#retry-legacy-articles');
+ let busy=false;
+ async function loadCatalog(){
+  if(busy)return;busy=true;
+  if(msg)msg.textContent='';
+  if(retry)retry.disabled=true;
+  try{
+   const {entries}=await request('/api/catalog');
+   if(!Array.isArray(entries))throw Error('catalog');
+   const rows=new Map(entries.map(x=>[x.id,x]));
+   for(const card of cards){
+    const row=rows.get(card.dataset.legacyCard);if(!row)continue;
+    const title=card.querySelector('strong,h3');
+    if(title&&(card.dataset.legacyCard!=='legacy:why-blog'||row.updated!==row.created))title.textContent=row.title;
+    if(typeof row.summary==='string')card.dataset.summary=row.summary.trim();
+    if(typeof row.cover==='string'&&row.cover)card.dataset.cover=row.cover;
+    card.hidden=false;
+   }
+   if(retry?.contains(document.activeElement))document.querySelector('.writing h2')?.focus({preventScroll:true});
+   if(retry)retry.hidden=true;
+  }catch{
+   if(msg)msg.textContent='旧文章暂时无法加载';
+   if(retry)retry.hidden=false;
+  }finally{busy=false;if(retry)retry.disabled=false}
+ }
+ retry?.addEventListener('click',loadCatalog);loadCatalog();
 }
 const remoteArticle=document.querySelector('#studio-article');
 if(remoteArticle){
@@ -224,9 +239,11 @@ if(remoteArticle){
 }
 const newArticles=document.querySelector('#studio-articles'),articleMore=document.querySelector('#more-studio-articles');
 if(newArticles){
+ const listStatus=document.querySelector('#studio-article-status');
+ const listDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
  let listPage=0,fetching=false;
  async function loadArticleList(){
-  if(fetching)return;fetching=true;
+  if(fetching)return;fetching=true;if(articleMore)articleMore.disabled=true;if(listStatus)listStatus.textContent='';
   try{
    const d=await request('/api/content?type=article&page='+listPage);
    if(d.entries.length){
@@ -236,14 +253,20 @@ if(newArticles){
      const item=el('li'),link=el('a'),time=el('time');
      item.dataset.summary=typeof p.summary==='string'?p.summary.trim():'';
      if(typeof p.cover==='string'&&p.cover)item.dataset.cover=p.cover;
-     link.href='/read/?v=motion1&id='+p.id;stamp(time,p.created);
-     link.append(el('strong',p.title),time);item.append(link);list.append(item);
+     link.href='/read/?v=review1&id='+p.id;stamp(time,p.created);
+     const parts=Object.fromEntries(listDate.formatToParts(new Date(p.created)).map(x=>[x.type,x.value]));
+     time.textContent=[parts.year,parts.month,parts.day].join('.');
+     const arrow=el('span','↗','link-arrow');arrow.setAttribute('aria-hidden','true');
+     link.append(el('strong',p.title),time,arrow);item.append(link);list.append(item);
     }
     if(!list.isConnected)newArticles.append(list);
    }
-   articleMore.hidden=!d.more;listPage++;
-  }catch{if(listPage){articleMore.hidden=false;articleMore.textContent='重试读取文章';}}
-  finally{fetching=false;}
+   articleMore.hidden=!d.more;articleMore.textContent='更多文章';listPage++;
+  }catch{
+   if(listStatus)listStatus.textContent='新文章暂时无法加载';
+   articleMore.hidden=false;articleMore.textContent='重试加载新文章';
+  }
+  finally{fetching=false;articleMore.disabled=false;}
  }
  articleMore?.addEventListener('click',loadArticleList);loadArticleList();
 }
@@ -302,7 +325,7 @@ async function load(){
  const failed=results.some(x=>x.status==='rejected');
  const ordered=[...feed.children].sort((a,b)=>Number(b.dataset.sort)-Number(a.dataset.sort));
  ordered.forEach((child,i)=>{if(feed.children[i]!==child)feed.insertBefore(child,feed.children[i]||null);});
- status.textContent=seen.size?(failed?'部分日记暂时读不到。':''):(failed?'暂时无法读取日记。':'还没有发布日记。');
+ status.textContent=seen.size?(failed?'部分日记暂时无法加载':''):(failed?'暂时无法读取日记':'还没有发布日记');
  more.hidden=!(failed||oldHas||newHas);more.textContent=failed?'重试':'更多日记';working=false;
 }
 more.addEventListener('click',load);

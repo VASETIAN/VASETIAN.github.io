@@ -6,7 +6,7 @@ const bar=icon.closest('.topbar-inner');
 if(!bar)return;
 const api='https://tian-blog-community.quirky-seal-7554.chatgpt.site';
 const unlock=api+'/unlock';
-const ver='motion1';
+const ver='review1';
 const pause=230;
 const dateFmt=new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit'});
 const node=(tag,txt,cls)=>{
@@ -106,7 +106,7 @@ function render(rows,q){
   item.append(a);list.append(item);links.push(a);
  }
  rendered=q;
- if(!links.length){status('没找到匹配内容。');return}
+ if(!links.length){status('没有找到相关文章');return}
  list.hidden=false;input.setAttribute('aria-expanded','true');status('找到 '+links.length+' 条结果');
 }
 function select(index){
@@ -132,7 +132,7 @@ async function search(q){
   if(!Array.isArray(payload.results))throw Error('unavailable');
   render(payload.results,q);
  }catch{
-  if(generation===seq&&opened){reset();status('搜索暂时不可用，请重试。')}
+  if(generation===seq&&opened){reset();status('搜索暂不可用，请重试')}
  }finally{
   clearTimeout(deadline);
   if(generation===seq){request=null;panel.removeAttribute('aria-busy')}
@@ -156,8 +156,8 @@ form.addEventListener('submit',e=>{
  e.preventDefault();if(composing)return;
  const q=trim(input.value);
  if(/^[0-9]{18}$/.test(q)){input.value='';submitUnlock(q);return;}
- if(!q){status('请输入搜索关键词。');input.focus();return}
- if(pinLike(q)){status('请输入包含文字的关键词。');return}
+ if(!q){status('输入关键词开始搜索');input.focus();return}
+ if(pinLike(q)){status('关键词至少包含一个文字');return}
  if(active>=0&&rendered===q&&links[active]){location.assign(links[active].href);return}
  reset();search(q);
 });

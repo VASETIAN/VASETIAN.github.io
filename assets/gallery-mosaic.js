@@ -143,7 +143,7 @@ function show(i,from){
  const hook=window.BlogPhotoComments;
  if(typeof hook==='function'){
   try{const node=hook(photo.id);if(node instanceof Node)comment.append(node)}
-  catch{comment.append(el('p','暂时无法加载留言。','gallery-reaction-status'))}
+  catch{comment.append(el('p','暂时无法加载留言','gallery-reaction-status'))}
  }
  if(!dialog.open){dialog.showModal();close.focus({preventScroll:true})}
  box.scrollTop=0;
@@ -184,12 +184,12 @@ async function load(){
    mosaic.replaceChildren(...photos.map(tile));
    status.textContent='';mosaic.hidden=false;
   }else{
-   mosaic.hidden=true;status.textContent='相册里还没有照片。';
+   mosaic.hidden=true;status.textContent='相册里还没有照片';
   }
   didLoad=true;fromHash();
  }catch{
   status.className='gallery-state gallery-state--error';
-  status.replaceChildren(el('span','暂时打不开相册。'),button('重试','gallery-state-retry'));
+  status.replaceChildren(el('span','暂时打不开相册'),button('重试','gallery-state-retry'));
   status.querySelector('button').onclick=load;
  }finally{mosaic.setAttribute('aria-busy','false')}
 }
