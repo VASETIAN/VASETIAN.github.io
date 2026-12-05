@@ -2,9 +2,11 @@
 'use strict';
 const icon=document.querySelector('.top-icon[href^="/search/"]');
 if(!icon)return;
+const bar=icon.closest('.topbar-inner');
+if(!bar)return;
 const api='https://tian-blog-community.quirky-seal-7554.chatgpt.site';
 const unlock=api+'/unlock';
-const ver='reading1';
+const ver='motion1';
 const pause=230;
 const dateFmt=new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit'});
 const node=(tag,txt,cls)=>{
@@ -13,19 +15,23 @@ const node=(tag,txt,cls)=>{
  if(cls)n.className=cls;
  return n;
 };
-const panel=node('section',null,'quick-search-panel');
-panel.id='quick-search-panel';panel.hidden=true;panel.setAttribute('aria-label','站内搜索');
+const slot=node('div',null,'quick-search-slot');
+const panel=node('div',null,'quick-search-panel');
+panel.id='quick-search-panel';
+const results=node('section',null,'quick-search-dropdown');results.hidden=true;results.setAttribute('aria-label','搜索反馈');
 const form=node('form',null,'quick-search-form');
 form.setAttribute('role','search');
 const input=node('input');input.type='search';input.placeholder='搜索文章';input.setAttribute('aria-label','搜索关键词');
 input.autocomplete='off';input.spellcheck=false;input.enterKeyHint='search';input.setAttribute('autocapitalize','off');input.maxLength=100;
 input.setAttribute('role','combobox');input.setAttribute('aria-controls','quick-search-results');input.setAttribute('aria-expanded','false');input.setAttribute('aria-autocomplete','list');
-const submit=node('button','搜索','quick-search-submit');submit.type='submit';
-form.append(input,submit);
+const submit=node('button','↵','quick-search-submit');submit.type='submit';submit.setAttribute('aria-label','提交搜索');
+form.append(input,submit);form.inert=true;form.setAttribute('aria-hidden','true');
 const message=node('p',null,'quick-search-message');message.setAttribute('role','status');message.setAttribute('aria-live','polite');
 const list=node('ul',null,'quick-search-results');list.id='quick-search-results';list.setAttribute('role','listbox');list.setAttribute('aria-label','搜索结果');list.hidden=true;
-panel.append(form,message,list);document.body.append(panel);
-icon.setAttribute('aria-controls',panel.id);icon.setAttribute('aria-expanded','false');
+results.append(message,list);
+const closeGlyph=node('span','×','quick-search-close');closeGlyph.setAttribute('aria-hidden','true');icon.append(closeGlyph);
+icon.before(slot);slot.append(panel);panel.append(form,results,icon);icon.classList.add('quick-search-toggle');
+icon.setAttribute('role','button');icon.setAttribute('aria-controls',panel.id);icon.setAttribute('aria-expanded','false');
 let request=null, seq=0, timer=null, rendered='', active=-1, links=[], composing=false;
 const trim=v=>v.trim();
 const pinLike=v=>/^[\p{Nd}\p{Cf}\s-]+$/u.test(v)||/[0-9]{18}/.test(v);
@@ -38,27 +44,35 @@ function invalidate(){
  if(request){request.abort();request=null}
  panel.removeAttribute('aria-busy');
 }
-function status(text){message.textContent=text;message.hidden=!text;}
+let opened=false;
+function status(text){
+ message.textContent=text;message.hidden=!text;
+ results.hidden=!text&&list.hidden;
+}
 function place(){
- if(panel.hidden)return;
- const rect=icon.getBoundingClientRect();
- const v=window.visualViewport,t=Math.max(6,rect.bottom+10);
- const viewportBottom=v?v.offsetTop+v.height:window.innerHeight;
- const right=Math.max(12,Math.min(document.documentElement.clientWidth-rect.right,document.documentElement.clientWidth-panel.offsetWidth-12));
- panel.style.setProperty('--quick-search-top',t+'px');
- panel.style.setProperty('--quick-search-right',right+'px');
- panel.style.setProperty('--quick-search-height',Math.max(112,viewportBottom-t-12)+'px');
+ if(!opened)return;
+ const anchor=slot.getBoundingClientRect(),frame=bar.getBoundingClientRect();
+ const v=window.visualViewport, bottom=v?v.offsetTop+v.height:window.innerHeight;
+ slot.style.setProperty('--search-available',Math.max(44,anchor.right-frame.left)+'px');
+ slot.style.setProperty('--search-results-height',Math.max(84,bottom-anchor.bottom-21)+'px');
+}
+function toggleLabel(value){
+ icon.setAttribute('aria-expanded',String(value));
+ const label=value?'关闭搜索':'搜索文章';icon.setAttribute('aria-label',label);icon.title=label;
 }
 function open(){
- panel.hidden=false;icon.setAttribute('aria-expanded','true');
- place();input.focus({preventScroll:true});
- if(!input.value)status('');
+ if(opened)return;
+ opened=true;place();slot.classList.add('is-open');bar.classList.add('is-searching');
+ toggleLabel(true);form.inert=false;form.removeAttribute('aria-hidden');input.focus({preventScroll:true});
+ status('');
 }
 function close(restore){
- if(panel.hidden)return;
- invalidate();reset();status('');panel.hidden=true;icon.setAttribute('aria-expanded','false');
- input.value='';
+ if(!opened)return;
+ opened=false;invalidate();reset();status('');
+ slot.classList.remove('is-open');bar.classList.remove('is-searching');toggleLabel(false);
  if(restore)icon.focus({preventScroll:true});
+ else if(form.contains(document.activeElement))document.activeElement.blur();
+ form.inert=true;form.setAttribute('aria-hidden','true');input.value='';
 }
 function safeLink(raw){
  if(typeof raw!=='string')return null;
@@ -103,7 +117,7 @@ function select(index){
  links[active].scrollIntoView({block:'nearest'});
 }
 async function search(q){
- if(panel.hidden||!q||pinLike(q))return;
+ if(!opened||!q||pinLike(q))return;
  invalidate();
  const generation=seq, ctrl=new AbortController();
  request=ctrl;panel.setAttribute('aria-busy','true');status('正在搜索…');
@@ -114,11 +128,11 @@ async function search(q){
   });
   if(!res.ok)throw Error('unavailable');
   const payload=await res.json();
-  if(generation!==seq||trim(input.value)!==q||panel.hidden)return;
+  if(generation!==seq||trim(input.value)!==q||!opened)return;
   if(!Array.isArray(payload.results))throw Error('unavailable');
   render(payload.results,q);
  }catch{
-  if(generation===seq&&!panel.hidden){reset();status('搜索暂时不可用，请重试。')}
+  if(generation===seq&&opened){reset();status('搜索暂时不可用，请重试。')}
  }finally{
   clearTimeout(deadline);
   if(generation===seq){request=null;panel.removeAttribute('aria-busy')}
@@ -156,17 +170,18 @@ input.addEventListener('keydown',e=>{
  if(e.key==='ArrowUp'&&links.length){e.preventDefault();select(active<0?links.length-1:active-1)}
 });
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!panel.hidden&&!composing&&!e.isComposing){e.preventDefault();close(true)}
+ if(e.key==='Escape'&&opened&&!composing&&!e.isComposing){e.preventDefault();close(true)}
 },true);
 icon.addEventListener('click',e=>{
  if(e.button!==0||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
- e.preventDefault();if(panel.hidden)open();else close(true);
+ e.preventDefault();if(!opened)open();else close(true);
 });
+icon.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();if(opened)close(true);else open()}});
 document.addEventListener('pointerdown',e=>{
- if(!panel.hidden&&!panel.contains(e.target)&&!icon.contains(e.target))close(false);
+ if(opened&&!panel.contains(e.target)&&!icon.contains(e.target))close(false);
 });
 document.addEventListener('focusin',e=>{
- if(!panel.hidden&&!panel.contains(e.target)&&!icon.contains(e.target))close(false);
+ if(opened&&!panel.contains(e.target)&&!icon.contains(e.target))close(false);
 });
 window.addEventListener('resize',place,{passive:true});
 window.addEventListener('scroll',place,{passive:true});

@@ -60,3 +60,19 @@
 @media(max-width:640px){
  .writing[data-article-mode="cards"] .article-collection{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Give the switch room to breathe before the featured card or the first article. */
+.writing .reading-divider{margin-block-end:clamp(20px,3vw,30px)}
+.article-mode-switch{
+ display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ position:relative;isolation:isolate;flex-shrink:0;
+}
+.article-mode-switch::before{
+ content:"";position:absolute;inset-block:3px;inset-inline-start:3px;z-index:-1;
+ width:calc((100% - 8px)/2);border:1px solid var(--line);border-radius:9px;
+ background:var(--paper);box-shadow:0 1px 2px #0001;
+ transition:transform 235ms cubic-bezier(.22,.75,.22,1),background-color 180ms ease,border-color 180ms ease;
+}
+.writing[data-article-mode="cards"] .article-mode-switch::before{transform:translateX(calc(100% + 2px))}
+.article-mode-switch>button{position:relative;transition:color 160ms ease}
+.article-mode-switch>button[aria-pressed="true"]{background:transparent;border-color:transparent}

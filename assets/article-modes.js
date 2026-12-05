@@ -11,7 +11,9 @@ const buttons=modes.map(([mode,label])=>{
  b.addEventListener('click',()=>choose(mode));group.append(b);return b;
 });
 divider.append(group);
-let current='list',pending=false;
+let current='list',pending=false,changing;
+const collection=section.querySelector('.article-collection');
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
 const enriched=new WeakMap();
 function coverSource(v){
  if(!v)return '';
@@ -58,11 +60,18 @@ function schedule(){
  if(pending)return;pending=true;queueMicrotask(sync);
 }
 function choose(mode,save=true){
- current=mode==='cards'?'cards':'list';
+ const next=mode==='cards'?'cards':'list';
+ const animate=save&&next!==current&&!calm.matches;
+ current=next;
  section.dataset.articleMode=current;
  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.articleView===current)));
  if(save){try{localStorage.setItem(storageKey,current)}catch{}}
  sync();
+ if(animate&&collection?.animate){
+  changing?.cancel();
+  changing=collection.animate([{opacity:.54,transform:'translateY(4px)'},{opacity:1,transform:'none'}],
+   {duration:210,easing:'cubic-bezier(.22,.75,.22,1)'});
+ }
 }
 group.addEventListener('keydown',e=>{
  if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;

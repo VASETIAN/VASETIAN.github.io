@@ -236,7 +236,7 @@ if(newArticles){
      const item=el('li'),link=el('a'),time=el('time');
      item.dataset.summary=typeof p.summary==='string'?p.summary.trim():'';
      if(typeof p.cover==='string'&&p.cover)item.dataset.cover=p.cover;
-     link.href='/read/?v=reading1&id='+p.id;stamp(time,p.created);
+     link.href='/read/?v=motion1&id='+p.id;stamp(time,p.created);
      link.append(el('strong',p.title),time);item.append(link);list.append(item);
     }
     if(!list.isConnected)newArticles.append(list);

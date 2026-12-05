@@ -254,3 +254,29 @@ img{display:block;max-width:100%;height:auto}
 /* On the home page, welcome, header buttons, photograph and reading share the same edges. */
 .page-home .topbar-inner{width:min(948px,calc(100% - 2 * clamp(20px,5.3vw,74px)))}
 .page-home .top-actions{margin-inline-end:0}
+
+/* Quiet, short transitions for controls and navigation; no entrance animation during reading. */
+@media(prefers-reduced-motion:no-preference){
+ html,body,.topbar-inner,.feature,.feature a,.glass-dock,.quick-search-slot .quick-search-toggle{
+  transition:background-color 185ms ease,color 175ms ease,border-color 185ms ease,box-shadow 185ms ease;
+ }
+ .top-icon,.dock-link,.interaction-actions button,.gallery-reaction{
+  transition:background-color 170ms ease,color 170ms ease,border-color 170ms ease;
+ }
+ .feature .link-arrow,.post-list .link-arrow,.dock-link svg{transition:transform 200ms cubic-bezier(.22,.75,.22,1)}
+ @media(hover:hover){
+  .feature a:hover .link-arrow,.post-list a:hover .link-arrow{transform:translate(2px,-2px)}
+  .dock-link:hover svg{transform:translateY(-1px)}
+ }
+ .top-icon:active:not(.quick-search-toggle) svg,.dock-link:active svg{transform:scale(.92)}
+ .top-icon svg{transition:transform 170ms cubic-bezier(.22,.75,.22,1)}
+ .entry-discussion[open]>:not(summary){animation:small-content-in 180ms ease-out both}
+ @keyframes small-content-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+ @view-transition{navigation:auto}
+ ::view-transition-old(root),::view-transition-new(root){animation-duration:175ms}
+}
+@media(prefers-reduced-motion:no-preference){
+ #site-theme>span{display:block;grid-area:1/1;transition:opacity 160ms ease,transform 210ms cubic-bezier(.22,.75,.22,1)}
+ #site-theme .theme-sun,[data-theme=dark] #site-theme .theme-moon{opacity:0;transform:rotate(-35deg) scale(.76)}
+ [data-theme=dark] #site-theme .theme-sun{opacity:1;transform:none}
+}
