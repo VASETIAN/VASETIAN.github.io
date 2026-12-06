@@ -41,6 +41,7 @@
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,16px);
 }
 .writing[data-article-mode="cards"] .article-collection #studio-articles,
+.writing[data-article-mode="cards"] .article-collection #studio-articles > .post-list,
 .writing[data-article-mode="cards"] .article-collection .post-list {display:contents}
 .writing[data-article-mode="cards"] .article-collection :is(#legacy-catalog-status,#more-studio-articles){grid-column:1/-1}
 .writing[data-article-mode="cards"] .article-collection #legacy-catalog-status:empty{display:none}
